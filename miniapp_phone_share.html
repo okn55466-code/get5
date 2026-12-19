@@ -1,0 +1,45 @@
+<!-- Add this to the Mini App page where you want the saved phone number shown. -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<!-- Put this element where the phone number should appear in your Mini App. -->
+<div id="saved-phone" aria-live="polite">Loading phone number…</div>
+
+<script>
+(async function showSavedPhone() {
+  const phoneElement = document.getElementById("saved-phone");
+  const tg = window.Telegram && window.Telegram.WebApp;
+
+  if (!tg) {
+    phoneElement.textContent = "Please open this app from Telegram.";
+    return;
+  }
+
+  tg.ready();
+  tg.expand();
+
+  // Set this to the HTTPS URL of your Render bot service.
+  const CONTACT_API_URL = "https://YOUR-RENDER-SERVICE.onrender.com/api/contact";
+
+  try {
+    const response = await fetch(CONTACT_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initData: tg.initData })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      phoneElement.textContent = "Could not verify your Telegram account. Reopen the app from the bot.";
+      return;
+    }
+
+    phoneElement.textContent = result.phone
+      ? "Phone number: " + result.phone
+      : "No phone number saved yet. Please share your contact with the bot first.";
+  } catch (error) {
+    console.error("Phone lookup failed:", error);
+    phoneElement.textContent = "Could not load your phone number. Please try again.";
+  }
+})();
+</script>
